@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteVision — Real-Time Object Detection & Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-elevated: #1a2333;
+      --bg-glass: rgba(17, 24, 39, 0.75);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(59, 130, 246, 0.5);
+      
+      --accent-blue: #3b82f6;
+      --accent-blue-glow: rgba(59, 130, 246, 0.25);
+      --accent-emerald: #10b981;
+      --accent-emerald-glow: rgba(16, 185, 129, 0.25);
+      --accent-purple: #8b5cf6;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      
+      --text-primary: #f9fafb;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-full: 9999px;
+      
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 0 1px 1px var(--border-subtle);
+      --shadow-glow: 0 0 25px -5px var(--accent-blue-glow);
+      --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 45%);
+    }
+
+    /* ---------------- App Header ---------------- */
+    header {
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 1rem 1.5rem;
+    }
+
+    .header-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+      color: #fff;
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #ffffff, #93c5fd);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulse 2s infinite;
+    }
+
+    .pulse-dot.offline {
+      background: var(--accent-rose);
+      box-shadow: 0 0 8px var(--accent-rose);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* ---------------- Main Layout ---------------- */
+    main {
+      flex: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ---------------- Cards & Panels ---------------- */
+    .card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+      transition: var(--transition-smooth);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ---------------- Navigation Tabs ---------------- */
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-surface-elevated);
+      padding: 0.25rem;
+      border-radius: var(--radius-md);
+      gap: 0.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+    }
+
+    /* ---------------- Upload Area ---------------- */
+    .dropzone {
+      border: 2px dashed rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      background: rgba(17, 24, 39, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-blue);
+      background: rgba(59, 130, 246, 0.05);
+      transform: translateY(-2px);
+    }
+
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-surface-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-blue);
+    }
+
+    /* ---------------- Webcam Container ---------------- */
+    .webcam-container {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .webcam-wrapper {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: #000;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-subtle);
+    }
+
+    #webcam-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .webcam-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    /* ---------------- Controls Bar ---------------- */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      background: var(--bg-surface-elevated);
+      border-radius: var(--radius-md);
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.825rem;
+    }
+
+    .slider-group input[type="range"] {
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-surface-elevated);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* ---------------- Detection Display Area ---------------- */
+    .display-section {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .viewer-card {
+      position: relative;
+      background: #000;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      min-height: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-subtle);
+    }
+
+    #result-image {
+      max-width: 100%;
+      max-height: 520px;
+      object-fit: contain;
+      display: none;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      color: var(--text-muted);
+      padding: 3rem 1rem;
+      text-align: center;
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      stroke-width: 1.5;
+      opacity: 0.6;
+    }
+
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      z-index: 10;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ---------------- Detections Breakdown ---------------- */
+    .detections-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .detection-chip {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .detection-chip .chip-name {
+      font-weight: 600;
+      color: #fff;
+      text-transform: capitalize;
+    }
+
+    .detection-chip .chip-conf {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-emerald);
+      font-size: 0.75rem;
+    }
+
+    /* ---------------- Stats Sidebar ---------------- */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .stat-metric-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-icon.blue { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+    .stat-icon.emerald { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); }
+    .stat-icon.purple { background: rgba(139, 92, 246, 0.15); color: var(--accent-purple); }
+
+    .stat-info {
+      flex: 1;
+    }
+
+    .stat-info p {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .stat-info h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .top-classes-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .class-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.8rem;
+    }
+
+    .class-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+
+    .class-bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .class-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+      border-radius: var(--radius-full);
+      transition: width 0.4s ease;
+    }
+
+    /* ---------------- Toast Notification ---------------- */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      padding: 0.85rem 1.25rem;
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      font-size: 0.875rem;
+      display: none;
+      z-index: 100;
+      animation: fadeIn 0.2s ease;
+    }
+
+    #toast.error {
+      border-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.15);
+      color: #fecdd3;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>LiteVision</h1>
+          <p>YOLOv8n CPU Engine</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div class="badge-pill">
+          <span class="pulse-dot" id="server-status-dot"></span>
+          <span id="server-status-text">Connecting...</span>
+        </div>
+        <div class="badge-pill">
+          <span>Target: max 640px</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Left Workspace -->
+    <div class="workspace-area">
+      <div class="card">
+        <!-- Input Tabs -->
+        <div class="nav-tabs">
+          <button class="tab-btn active" id="tab-upload" onclick="switchTab('upload')">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            File Upload
+          </button>
+          <button class="tab-btn" id="tab-webcam" onclick="switchTab('webcam')">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Live Webcam
+          </button>
+        </div>
+
+        <!-- Mode 1: File Upload -->
+        <div id="upload-panel">
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+            <div class="dropzone-icon">
+              <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <div>
+              <p style="font-weight: 600; font-size: 0.95rem;">Drag & drop image or browse</p>
+              <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.25rem;">Supports JPEG, PNG, WEBP</p>
+            </div>
+            <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="handleFileSelected(event)" />
+          </div>
+        </div>
+
+        <!-- Mode 2: Webcam -->
+        <div id="webcam-panel" class="webcam-container">
+          <div class="webcam-wrapper">
+            <video id="webcam-video" autoplay playsinline muted></video>
+          </div>
+          <div class="webcam-controls">
+            <button class="btn btn-primary" id="btn-snap" onclick="captureAndDetect()">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              </svg>
+              Snapshot & Detect
+            </button>
+            <button class="btn btn-secondary" id="btn-stream" onclick="toggleContinuousStream()">
+              <span class="pulse-dot" style="width:6px;height:6px;"></span>
+              Auto-Stream Detection
+            </button>
+          </div>
+        </div>
+
+        <!-- Control Bar: Confidence Slider -->
+        <div class="controls-row">
+          <div class="slider-group">
+            <label for="conf-slider" style="color: var(--text-secondary); font-weight: 500;">Confidence Threshold:</label>
+            <input type="range" id="conf-slider" min="0.10" max="0.95" step="0.05" value="0.25" oninput="updateConfLabel(this.value)" />
+            <span id="conf-val" style="font-family: 'JetBrains Mono'; font-weight: 600; color: var(--accent-blue);">25%</span>
+          </div>
+          <button class="btn btn-primary" id="btn-detect-upload" onclick="runUploadDetection()" style="display: none;">
+            Run Detection
+          </button>
+        </div>
+
+        <!-- Results & Annotated Image Viewer -->
+        <div class="display-section">
+          <div class="card-header" style="margin-bottom: 0;">
+            <span class="card-title">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              Detection Output
+            </span>
+            <span id="latency-tag" class="badge-pill" style="display: none; font-family: 'JetBrains Mono';">0 ms</span>
+          </div>
+
+          <div class="viewer-card">
+            <img id="result-image" alt="YOLO Annotated Output" />
+            <div class="empty-state" id="empty-state">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <p>Upload an image or start the webcam to see detections</p>
+            </div>
+            <div class="loader-overlay" id="loader">
+              <div class="spinner"></div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Processing on CPU...</p>
+            </div>
+          </div>
+
+          <!-- Detection breakdown chips -->
+          <div id="detection-summary" style="display: none;">
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Detected Objects:</p>
+            <div class="detections-list" id="detections-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Stats Sidebar -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+            Live Telemetry
+          </span>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Polling 3s</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <!-- Total Detections -->
+          <div class="stat-metric-card">
+            <div class="stat-icon emerald">
+              <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="stat-info">
+              <p>Total Detections</p>
+              <h3 id="stat-total-detections">0</h3>
+            </div>
+          </div>
+
+          <!-- Avg Inference Time -->
+          <div class="stat-metric-card">
+            <div class="stat-icon blue">
+              <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="stat-info">
+              <p>Avg Inference (CPU)</p>
+              <h3 id="stat-avg-latency">0 <span style="font-size: 0.9rem; color: var(--text-secondary);">ms</span></h3>
+            </div>
+          </div>
+
+          <!-- Total Requests -->
+          <div class="stat-metric-card">
+            <div class="stat-icon purple">
+              <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <div class="stat-info">
+              <p>Total Requests</p>
+              <h3 id="stat-total-requests">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top 5 Classes -->
+        <div style="margin-top: 1.25rem;">
+          <p style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">Top Detected Classes</p>
+          <div class="top-classes-container" id="top-classes-list">
+            <p style="font-size: 0.8rem; color: var(--text-muted); padding: 0.5rem 0;">No detections logged yet.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast"></div>
+
+  <!-- Client Script -->
+  <script>
+    const API_BASE = window.location.origin.includes("http") ? window.location.origin : "http://127.0.0.1:8000";
+    let currentFile = null;
+    let webcamStream = null;
+    let isStreaming = false;
+    let streamInterval = null;
+    let isRequestInProgress = false;
+
+    // --- Tab Switching ---
+    function switchTab(mode) {
+      const uploadTab = document.getElementById('tab-upload');
+      const webcamTab = document.getElementById('tab-webcam');
+      const uploadPanel = document.getElementById('upload-panel');
+      const webcamPanel = document.getElementById('webcam-panel');
+      const detectBtn = document.getElementById('btn-detect-upload');
+
+      if (mode === 'upload') {
+        uploadTab.classList.add('active');
+        webcamTab.classList.remove('active');
+        uploadPanel.style.display = 'block';
+        webcamPanel.style.display = 'none';
+        detectBtn.style.display = currentFile ? 'inline-flex' : 'none';
+        stopWebcam();
+      } else {
+        webcamTab.classList.add('active');
+        uploadTab.classList.remove('active');
+        uploadPanel.style.display = 'none';
+        webcamPanel.style.display = 'flex';
+        detectBtn.style.display = 'none';
+        startWebcam();
+      }
+    }
+
+    function updateConfLabel(val) {
+      document.getElementById('conf-val').textContent = `${Math.round(val * 100)}%`;
+    }
+
+    // --- Drag & Drop / File Handling ---
+    const dropzone = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(name => {
+      dropzone.addEventListener(name, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(name => {
+      dropzone.addEventListener(name, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processSelectedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function handleFileSelected(e) {
+      if (e.target.files && e.target.files[0]) {
+        processSelectedFile(e.target.files[0]);
+      }
+    }
+
+    function processSelectedFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (JPEG, PNG, WEBP).', true);
+        return;
+      }
+      currentFile = file;
+      document.getElementById('btn-detect-upload').style.display = 'inline-flex';
+      runUploadDetection();
+    }
+
+    // --- API Inference Calls ---
+    async function runUploadDetection() {
+      if (!currentFile || isRequestInProgress) return;
+      await sendDetectionRequest(currentFile);
+    }
+
+    async function sendDetectionRequest(blobOrFile) {
+      if (isRequestInProgress) return;
+      isRequestInProgress = true;
+      showLoader(true);
+
+      const conf = document.getElementById('conf-slider').value;
+      const formData = new FormData();
+      formData.append('image', blobOrFile, 'capture.jpg');
+
+      try {
+        const res = await fetch(`${API_BASE}/detect?conf=${conf}`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({ detail: 'Detection failed.' }));
+          throw new Error(errData.detail || `Server error (${res.status})`);
+        }
+
+        const data = await res.json();
+        renderDetectionResults(data);
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        showLoader(false);
+        isRequestInProgress = false;
+      }
+    }
+
+    function renderDetectionResults(data) {
+      const resultImg = document.getElementById('result-image');
+      const emptyState = document.getElementById('empty-state');
+      const latencyTag = document.getElementById('latency-tag');
+      const detectionsCont = document.getElementById('detections-container');
+      const summarySec = document.getElementById('detection-summary');
+
+      // Update image
+      if (data.annotated_image) {
+        resultImg.src = data.annotated_image;
+        resultImg.style.display = 'block';
+        emptyState.style.display = 'none';
+      }
+
+      // Latency tag
+      latencyTag.style.display = 'inline-flex';
+      latencyTag.textContent = `⚡ ${data.inference_time_ms} ms (CPU)`;
+      if (data.inference_time_ms < 50) {
+        latencyTag.style.color = 'var(--accent-emerald)';
+      } else if (data.inference_time_ms < 120) {
+        latencyTag.style.color = 'var(--accent-amber)';
+      } else {
+        latencyTag.style.color = 'var(--accent-rose)';
+      }
+
+      // Detection chips
+      detectionsCont.innerHTML = '';
+      if (data.detections && data.detections.length > 0) {
+        summarySec.style.display = 'block';
+        data.detections.forEach(det => {
+          const chip = document.createElement('div');
+          chip.className = 'detection-chip';
+          chip.innerHTML = `
+            <span class="chip-name">${det.class_name}</span>
+            <span class="chip-conf">${Math.round(det.confidence * 100)}%</span>
+          `;
+          detectionsCont.appendChild(chip);
+        });
+      } else {
+        summarySec.style.display = 'block';
+        detectionsCont.innerHTML = '<span style="font-size:0.8rem;color:var(--text-muted);">No objects detected above threshold.</span>';
+      }
+    }
+
+    // --- Webcam Handlers ---
+    async function startWebcam() {
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+        });
+        const video = document.getElementById('webcam-video');
+        video.srcObject = webcamStream;
+      } catch (err) {
+        showToast('Camera access denied or unavailable: ' + err.message, true);
+      }
+    }
+
+    function stopWebcam() {
+      if (isStreaming) toggleContinuousStream();
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(track => track.stop());
+        webcamStream = null;
+      }
+    }
+
+    function captureWebcamFrame() {
+      const video = document.getElementById('webcam-video');
+      if (!video || !video.videoWidth) return null;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    }
+
+    async function captureAndDetect() {
+      const blob = await captureWebcamFrame();
+      if (blob) {
+        await sendDetectionRequest(blob);
+      }
+    }
+
+    function toggleContinuousStream() {
+      const btn = document.getElementById('btn-stream');
+      if (isStreaming) {
+        clearInterval(streamInterval);
+        isStreaming = false;
+        btn.innerHTML = '<span class="pulse-dot" style="width:6px;height:6px;"></span> Auto-Stream Detection';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+      } else {
+        isStreaming = true;
+        btn.innerHTML = '⏹ Stop Streaming';
+        btn.classList.remove('btn-secondary');
+        btn.classList.add('btn-primary');
+        streamInterval = setInterval(async () => {
+          if (!isRequestInProgress) {
+            const blob = await captureWebcamFrame();
+            if (blob) await sendDetectionRequest(blob);
+          }
+        }, 500);
+      }
+    }
+
+    // --- Live Stats Polling (Every 3 seconds) ---
+    async function fetchStats() {
+      const statusDot = document.getElementById('server-status-dot');
+      const statusText = document.getElementById('server-status-text');
+
+      try {
+        const res = await fetch(`${API_BASE}/stats`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        statusDot.classList.remove('offline');
+        statusText.textContent = 'Server Online';
+
+        document.getElementById('stat-total-detections').textContent = data.total_detections.toLocaleString();
+        document.getElementById('stat-avg-latency').innerHTML = `${data.avg_inference_time_ms} <span style="font-size:0.9rem;color:var(--text-secondary)">ms</span>`;
+        document.getElementById('stat-total-requests').textContent = data.total_requests.toLocaleString();
+
+        renderTopClasses(data.top_5_classes, data.total_detections);
+      } catch (e) {
+        statusDot.classList.add('offline');
+        statusText.textContent = 'Disconnected';
+      }
+    }
+
+    function renderTopClasses(topClasses, totalDetections) {
+      const cont = document.getElementById('top-classes-list');
+      if (!topClasses || topClasses.length === 0) {
+        cont.innerHTML = '<p style="font-size:0.8rem;color:var(--text-muted);padding:0.5rem 0;">No detections logged yet.</p>';
+        return;
+      }
+
+      cont.innerHTML = '';
+      const maxCount = Math.max(...topClasses.map(c => c.count), 1);
+
+      topClasses.forEach(item => {
+        const pct = Math.round((item.count / maxCount) * 100);
+        const row = document.createElement('div');
+        row.className = 'class-bar-row';
+        row.innerHTML = `
+          <div class="class-bar-labels">
+            <span style="font-weight:500;text-transform:capitalize;">${item.class_name}</span>
+            <span style="font-family:'JetBrains Mono';font-size:0.75rem;">${item.count}</span>
+          </div>
+          <div class="class-bar-track">
+            <div class="class-bar-fill" style="width: ${pct}%;"></div>
+          </div>
+        `;
+        cont.appendChild(row);
+      });
+    }
+
+    // UI Helpers
+    function showLoader(show) {
+      document.getElementById('loader').style.display = show ? 'flex' : 'none';
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = isError ? 'error' : '';
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    // Initialize polling
+    fetchStats();
+    setInterval(fetchStats, 3000);
+  </script>
+</body>
+</html>
